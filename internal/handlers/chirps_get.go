@@ -13,25 +13,27 @@ import (
 func (h *Handler) GetChirpsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	dbChirps, err := h.Cfg.Db.GetChirps(r.Context())
+	var dbChirps []database.Chirp
+	var err error
+
+	// Check if author_id query parameter is provided
+	authorIDStr := r.URL.Query().Get("author_id")
+	if authorIDStr != "" {
+		authorID, parseErr := uuid.Parse(authorIDStr)
+		if parseErr != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(types.ErrorResponse{Error: "Invalid author_id"})
+			return
+		}
+		dbChirps, err = h.Cfg.Db.GetChirpsByAuthor(r.Context(), authorID)
+	} else {
+		dbChirps, err = h.Cfg.Db.GetChirps(r.Context())
+	}
+
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(types.ErrorResponse{Error: "Something went wrong"})
 		return
-	}
-
-	authorIDStr := r.URL.Query().Get("author_id")
-	if authorIDStr != "" {
-		authorID, err := uuid.Parse(authorIDStr)
-		if err != nil {
-			var filteredDBChirps []database.Chirp
-			for _, chirp := range dbChirps {
-				if chirp.UserID == authorID {
-					filteredDBChirps = append(filteredDBChirps, chirp)
-				}
-			}
-			dbChirps = filteredDBChirps
-		}
 	}
 
 	chirps := []types.Chirp{}
@@ -48,11 +50,7 @@ func (h *Handler) GetChirpsHandler(w http.ResponseWriter, r *http.Request) {
 	sortOrder := r.URL.Query().Get("sort")
 	if sortOrder == "desc" {
 		sort.Slice(chirps, func(i, j int) bool {
-			return chirps[i].ID.String() > chirps[j].ID.String()
-		})
-	} else {
-		sort.Slice(chirps, func(i, j int) bool {
-			return chirps[i].ID.String() < chirps[j].ID.String()
+			return chirps[i].CreatedAt.After(chirps[j].CreatedAt)
 		})
 	}
 
