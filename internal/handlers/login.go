@@ -73,5 +73,6 @@ func (h *Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Email:        user.Email,
 		Token:        Token,
 		RefreshToken: refreshToken,
+		IsChirpyRed:  user.IsChirpyRed,
 	})
 }

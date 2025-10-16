@@ -10,6 +10,8 @@ import (
 )
 
 func (h *Handler) DeleteChirpHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	s := r.PathValue("id")
 	chirpID, err := uuid.Parse(s)
 	if err != nil {
@@ -45,5 +47,6 @@ func (h *Handler) DeleteChirpHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
+	w.Header().Del("Content-Type")
+	w.WriteHeader(http.StatusNoContent)
 }

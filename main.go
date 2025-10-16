@@ -44,10 +44,16 @@ func main() {
 		log.Fatal("JWT_SECRET not set")
 	}
 
+	polkaKey := os.Getenv("POLKA_KEY")
+	if polkaKey == "" {
+		log.Fatal("POLKA_KEY not set")
+	}
+
 	cfg := &types.ApiConfig{
 		Status:      "dev",
 		Db:          queries,
 		TokenSecret: tokenSecret,
+		PolkaKey:    polkaKey,
 	}
 
 	handler := handlers.NewHandler(cfg)
@@ -66,11 +72,14 @@ func main() {
 	mux.HandleFunc("POST /api/login", handler.LoginHandler)
 	mux.HandleFunc("POST /api/refresh", handler.RefreshTokenHandler)
 	mux.HandleFunc("POST /api/revoke", handler.RevokeTokenHandler)
+	mux.Handle("PUT /api/users", authMiddleware.AuthMiddleware(http.HandlerFunc(handler.UpdateUserHandler)))
 
 	mux.Handle("POST /api/chirps", authMiddleware.AuthMiddleware(http.HandlerFunc(handler.CreateChirpHandler)))
-	mux.Handle("GET /api/chirps", authMiddleware.AuthMiddleware(http.HandlerFunc(handler.GetChirpsHandler)))
-	mux.Handle("GET /api/chirps/{id}", authMiddleware.AuthMiddleware(http.HandlerFunc(handler.GetChirpHandler)))
+	mux.HandleFunc("GET /api/chirps", http.HandlerFunc(handler.GetChirpsHandler))
+	mux.HandleFunc("GET /api/chirps/{id}", handler.GetChirpHandler)
 	mux.Handle("DELETE /api/chirps/{id}", authMiddleware.AuthMiddleware(http.HandlerFunc(handler.DeleteChirpHandler)))
+
+	mux.HandleFunc("POST /api/polka/webhooks", handler.PolkaWebhookHandler)
 
 	srv := &http.Server{
 		Addr:    ":" + port,

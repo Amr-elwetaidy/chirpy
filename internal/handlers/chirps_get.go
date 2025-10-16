@@ -11,6 +11,8 @@ import (
 )
 
 func (h *Handler) GetChirpsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	dbChirps, err := h.Cfg.Db.GetChirps(r.Context())
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -54,12 +56,13 @@ func (h *Handler) GetChirpsHandler(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(chirps)
 }
 
 func (h *Handler) GetChirpHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	s := r.PathValue("id")
 	id, err := uuid.Parse(s)
 	if err != nil {
@@ -75,7 +78,6 @@ func (h *Handler) GetChirpHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(types.Chirp{
 		ID:        chirp.ID,
